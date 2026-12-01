@@ -46,17 +46,17 @@ namespace plabundle::internal::plamatrix_ba
         std::vector<char> camera_has_residual(cameras.size(), 0);
         if (!options.rig.empty())
         {
-            for (const placamera::RigCameraBinding& binding : options.rig.cameraBindings)
+            for (const RigCameraBinding& binding : options.rig.cameraBindings)
             {
                 const auto capture =
                     std::find_if(options.rig.captures.begin(),
                                  options.rig.captures.end(),
-                                 [&](const placamera::RigCapture& value)
+                                 [&](const RigCapture& value)
                                  { return value.rigId == binding.rigId && value.captureId == binding.captureId; });
                 const auto sensor =
                     std::find_if(options.rig.sensors.begin(),
                                  options.rig.sensors.end(),
-                                 [&](const placamera::RigSensor& value)
+                                 [&](const RigSensor& value)
                                  { return value.rigId == binding.rigId && value.sensorId == binding.sensorId; });
                 const std::size_t camera_index = static_cast<std::size_t>(binding.cameraIndex);
                 problem.rigCaptureIndexByCamera[camera_index] =

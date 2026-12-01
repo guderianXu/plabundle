@@ -3,7 +3,7 @@
 #include "BundleAdjustValidation.h"
 
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/core/execution_policy.h>
+#include <plamatrix/backend/v1/execution_policy.h>
 
 #include <algorithm>
 #include <array>
@@ -77,7 +77,7 @@ namespace plabundle::internal
             {
                 return false;
             }
-            const plamatrix::internal::ScopedExecutionPolicy cpu_only(plamatrix::internal::ExecutionPolicy::CpuOnly);
+            const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
             const auto factor = dense.fullPivLu();
             const double determinant = factor.determinant();
             if (!std::isfinite(determinant) || determinant <= scale * scale * scale * 1.0e-18)
@@ -229,7 +229,7 @@ namespace plabundle::internal
             {
                 return false;
             }
-            const plamatrix::internal::ScopedExecutionPolicy cpu_only(plamatrix::internal::ExecutionPolicy::CpuOnly);
+            const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
             plamatrix::FullPivLU<plamatrix::MatrixXd> factor;
             factor.setThreshold(1.0e-12 / maximum);
             factor.compute(dense);

@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.1.0 - Unreleased
+## 0.2.0 - Unreleased
+
+- Restored compatibility with PlaCamera 0.2 by moving solver rig topology into
+  PlaBundle and using the public camera numeric state for observation derivatives.
+- Switched numerical backend integration to PlaMatrix 1.1's versioned headers.
+
+## 0.1.0
 
 - Skipped intrinsic-parameter derivatives for projection-only and fixed-intrinsic
   observation paths while retaining the full analytic Jacobian when calibration

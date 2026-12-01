@@ -7,13 +7,13 @@ endif()
 set(_allowed_plamatrix_headers
     dense/matrix.h
     dense/small_inverse.h
-    internal/core/execution_policy.h
-    internal/opencl/runtime.h
-    internal/ops/statistics.h
-    internal/optimization/block_schur.h
-    internal/optimization/levenberg_marquardt.h
-    internal/optimization/robust_loss.h
-    internal/vulkan/capabilities.h
+    backend/v1/execution_policy.h
+    backend/v1/opencl_runtime.h
+    backend/v1/statistics.h
+    backend/v1/schur.h
+    backend/v1/levenberg_marquardt.h
+    backend/v1/robust_loss.h
+    backend/v1/vulkan_capabilities.h
 )
 
 set(_legacy_type_pattern
@@ -35,6 +35,8 @@ if(NOT "plamatrix::DenseMatrix<double>" MATCHES "${_legacy_type_pattern}"
     message(FATAL_ERROR "PlaMatrix legacy-type boundary pattern is invalid")
 endif()
 
+set(_private_namespace_pattern
+    "plamatrix[ \t]*::[ \t]*internal([^A-Za-z0-9_]|$)")
 set(_using_namespace_pattern
     "(^|\n)[ \t]*using[ \t]+namespace[ \t]+plamatrix([ \t]*;|::)")
 if(NOT "\nusing namespace plamatrix;" MATCHES "${_using_namespace_pattern}"
@@ -79,6 +81,9 @@ foreach(_source IN LISTS _sources)
     file(READ "${_source}" _contents)
     if(_contents MATCHES "${_legacy_type_pattern}")
         message(FATAL_ERROR "Legacy PlaMatrix type used in ${_source}")
+    endif()
+    if(_contents MATCHES "${_private_namespace_pattern}")
+        message(FATAL_ERROR "Private PlaMatrix namespace used in ${_source}")
     endif()
     if(_contents MATCHES "${_using_namespace_pattern}")
         message(FATAL_ERROR "PlaMatrix using-namespace directive used in ${_source}")

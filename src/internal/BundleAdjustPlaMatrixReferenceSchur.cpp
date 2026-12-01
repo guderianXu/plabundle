@@ -493,7 +493,7 @@ namespace plabundle::internal::plamatrix_ba
                                        const ActiveProblem& active,
                                        const OptimizationState& state,
                                        int iteration,
-                                       plamatrix::internal::BlockNormalEquations<double>* equations,
+                                       plamatrix::backend::v1::BlockNormalEquations<double>* equations,
                                        std::vector<double>* direct_rhs)
         {
             double cost = 0.0;

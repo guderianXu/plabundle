@@ -1,6 +1,6 @@
 #include <plabundle/constraints.h>
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/core/execution_policy.h>
+#include <plamatrix/backend/v1/execution_policy.h>
 
 #include "pose_prior_internal.h"
 
@@ -81,7 +81,7 @@ namespace plabundle
                 }
             }
             const double threshold = std::max(1.0, maximum) * 1.0e-12;
-            const plamatrix::internal::ScopedExecutionPolicy cpu_only(plamatrix::internal::ExecutionPolicy::CpuOnly);
+            const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
             const auto factor = toMatrix<Dimension>(matrix).llt();
             if (factor.info() != plamatrix::Success)
             {
@@ -110,7 +110,7 @@ namespace plabundle
 
         template <int Dimension> std::array<double, 36> inverseLower(const std::array<double, 36>& lower)
         {
-            const plamatrix::internal::ScopedExecutionPolicy cpu_only(plamatrix::internal::ExecutionPolicy::CpuOnly);
+            const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
             const auto inverse = toMatrix<Dimension>(lower).fullPivLu().solve(FixedMatrix<Dimension>::Identity());
             std::array<double, 36> result{};
             copyToArray(inverse, &result);
@@ -119,7 +119,7 @@ namespace plabundle
 
         template <int Dimension> std::array<double, 36> gramMatrix(const std::array<double, 36>& values)
         {
-            const plamatrix::internal::ScopedExecutionPolicy cpu_only(plamatrix::internal::ExecutionPolicy::CpuOnly);
+            const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
             const auto matrix = toMatrix<Dimension>(values);
             const auto gram = (matrix.transpose() * matrix).eval();
             std::array<double, 36> result{};

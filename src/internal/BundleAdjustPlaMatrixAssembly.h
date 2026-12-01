@@ -2,7 +2,7 @@
 
 #include "BundleAdjustPlaMatrixProblem.h"
 
-#include <plamatrix/internal/optimization/block_schur.h>
+#include <plamatrix/backend/v1/schur.h>
 
 #include <exception>
 #include <memory>
@@ -10,10 +10,6 @@
 
 namespace plabundle::internal::plamatrix_ba
 {
-
-    using placamera::RigCapture;
-    using placamera::RigSensor;
-    using placamera::RigTopology;
 
     class InvalidProjectionError : public std::runtime_error
     {
@@ -40,8 +36,8 @@ namespace plabundle::internal::plamatrix_ba
     {
         explicit NormalEquationAssemblyWorkspace(const ActiveProblem& active);
 
-        plamatrix::internal::BlockNormalEquations<double> equations;
-        std::vector<std::unique_ptr<plamatrix::internal::BlockNormalEquations<double>>> partialEquations;
+        plamatrix::backend::v1::BlockNormalEquations<double> equations;
+        std::vector<std::unique_ptr<plamatrix::backend::v1::BlockNormalEquations<double>>> partialEquations;
         std::vector<double> partialCosts;
         std::vector<std::exception_ptr> errors;
         std::vector<std::size_t> trackBoundaries;

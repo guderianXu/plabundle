@@ -2,8 +2,8 @@
 
 #include "BundleAdjustPlaMatrix.h"
 
-#include <plamatrix/internal/opencl/runtime.h>
-#include <plamatrix/internal/vulkan/capabilities.h>
+#include <plamatrix/backend/v1/opencl_runtime.h>
+#include <plamatrix/backend/v1/vulkan_capabilities.h>
 
 #ifdef PLAMATRIX_WITH_CUDA
 #include <cuda_runtime_api.h>
@@ -15,41 +15,41 @@
 namespace plabundle::internal
 {
 
-    plamatrix::internal::SchurComplementLinearBackend plaMatrixLinearBackend(BABackend backend)
+    plamatrix::backend::v1::SchurComplementLinearBackend plaMatrixLinearBackend(BABackend backend)
     {
         switch (backend)
         {
         case BABackend::PlaMatrixCpu:
-            return plamatrix::internal::hasSparseDirectSchurSolver()
-                       ? plamatrix::internal::SchurComplementLinearBackend::SparseCpu
-                       : plamatrix::internal::SchurComplementLinearBackend::DenseCpu;
+            return plamatrix::backend::v1::hasSparseDirectSchurSolver()
+                       ? plamatrix::backend::v1::SchurComplementLinearBackend::SparseCpu
+                       : plamatrix::backend::v1::SchurComplementLinearBackend::DenseCpu;
         case BABackend::PlaMatrixCuda:
-            return plamatrix::internal::SchurComplementLinearBackend::Cuda;
+            return plamatrix::backend::v1::SchurComplementLinearBackend::Cuda;
         case BABackend::PlaMatrixVulkan:
-            return plamatrix::internal::SchurComplementLinearBackend::Vulkan;
+            return plamatrix::backend::v1::SchurComplementLinearBackend::Vulkan;
         case BABackend::PlaMatrixOpenCl:
-            return plamatrix::internal::SchurComplementLinearBackend::OpenCl;
+            return plamatrix::backend::v1::SchurComplementLinearBackend::OpenCl;
         case BABackend::Auto:
             break;
         }
         throw std::invalid_argument("PlaMatrix solve requires a concrete backend");
     }
 
-    const char* plaMatrixLinearBackendName(plamatrix::internal::SchurComplementLinearBackend backend)
+    const char* plaMatrixLinearBackendName(plamatrix::backend::v1::SchurComplementLinearBackend backend)
     {
         switch (backend)
         {
-        case plamatrix::internal::SchurComplementLinearBackend::Cpu:
+        case plamatrix::backend::v1::SchurComplementLinearBackend::Cpu:
             return "block_jacobi_pcg_cpu";
-        case plamatrix::internal::SchurComplementLinearBackend::DenseCpu:
+        case plamatrix::backend::v1::SchurComplementLinearBackend::DenseCpu:
             return "dense_cholesky_cpu";
-        case plamatrix::internal::SchurComplementLinearBackend::SparseCpu:
+        case plamatrix::backend::v1::SchurComplementLinearBackend::SparseCpu:
             return "sparse_cholesky_native_cpu";
-        case plamatrix::internal::SchurComplementLinearBackend::Cuda:
+        case plamatrix::backend::v1::SchurComplementLinearBackend::Cuda:
             return "block_jacobi_pcg_cuda";
-        case plamatrix::internal::SchurComplementLinearBackend::OpenCl:
+        case plamatrix::backend::v1::SchurComplementLinearBackend::OpenCl:
             return "block_jacobi_pcg_opencl";
-        case plamatrix::internal::SchurComplementLinearBackend::Vulkan:
+        case plamatrix::backend::v1::SchurComplementLinearBackend::Vulkan:
             return "block_jacobi_pcg_vulkan";
         }
         return "unknown";
@@ -94,7 +94,7 @@ namespace plabundle::internal
         }
         if (backend == BABackend::PlaMatrixOpenCl)
         {
-            if (!plamatrix::internal::opencl::hasUsableOpenClDevice())
+            if (!plamatrix::backend::v1::opencl::hasUsableOpenClDevice())
             {
                 if (message)
                 {
@@ -102,7 +102,7 @@ namespace plabundle::internal
                 }
                 return false;
             }
-            const int selected_index = plamatrix::internal::opencl::selectedOpenClDeviceIndex();
+            const int selected_index = plamatrix::backend::v1::opencl::selectedOpenClDeviceIndex();
             if (deviceIndex != selected_index)
             {
                 if (message)
@@ -113,11 +113,11 @@ namespace plabundle::internal
                 return false;
             }
 #ifdef PLAMATRIX_WITH_OPENCL
-            if (!plamatrix::internal::opencl::OpenClRuntime::instance().supportsFp64())
+            if (!plamatrix::backend::v1::opencl::OpenClRuntime::instance().supportsFp64())
             {
                 if (message)
                 {
-                    *message = "PlaMatrix OpenCL device " + plamatrix::internal::opencl::selectedOpenClDeviceName() +
+                    *message = "PlaMatrix OpenCL device " + plamatrix::backend::v1::opencl::selectedOpenClDeviceName() +
                                " does not support the FP64 arithmetic required by PlaBundle";
                 }
                 return false;
@@ -135,7 +135,7 @@ namespace plabundle::internal
                 }
                 return false;
             }
-            if (!plamatrix::internal::vulkan::hasUsableVulkanDevice())
+            if (!plamatrix::backend::v1::vulkan::hasUsableVulkanDevice())
             {
                 if (message)
                 {

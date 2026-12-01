@@ -18,7 +18,7 @@ namespace plabundle::internal::plamatrix_ba::assembly_detail
             return parameter != static_cast<std::size_t>(BAIntrinsicParameter::FocalAspectRatio);
         }
 
-        void addCameraPoseResidual(plamatrix::internal::BlockNormalEquations<double>* equations,
+        void addCameraPoseResidual(plamatrix::backend::v1::BlockNormalEquations<double>* equations,
                                    const CameraPosePrimaryTerms& terms,
                                    const ConstraintLinearization& linearization)
         {
@@ -44,7 +44,7 @@ namespace plabundle::internal::plamatrix_ba::assembly_detail
                                      const ActiveProblem& active,
                                      const OptimizationState& state,
                                      int iteration,
-                                     plamatrix::internal::BlockNormalEquations<double>* equations)
+                                     plamatrix::backend::v1::BlockNormalEquations<double>* equations)
         {
             double cost = 0.0;
             for (std::size_t group_index = 0; group_index < state.intrinsicGroups.size(); ++group_index)
@@ -131,7 +131,7 @@ namespace plabundle::internal::plamatrix_ba::assembly_detail
         double assembleScaleBars(const BAOptions& options,
                                  const ActiveProblem& active,
                                  const OptimizationState& state,
-                                 plamatrix::internal::BlockNormalEquations<double>* equations)
+                                 plamatrix::backend::v1::BlockNormalEquations<double>* equations)
         {
             if (!options.enableScaleBarConstraints)
             {
@@ -190,7 +190,7 @@ namespace plabundle::internal::plamatrix_ba::assembly_detail
                                    const ActiveProblem& active,
                                    const OptimizationState& state,
                                    int iteration,
-                                   plamatrix::internal::BlockNormalEquations<double>* equations)
+                                   plamatrix::backend::v1::BlockNormalEquations<double>* equations)
         {
             if (!options.enableLaserRangeConstraints)
             {
@@ -295,7 +295,7 @@ namespace plabundle::internal::plamatrix_ba::assembly_detail
                                    const ActiveProblem& active,
                                    const OptimizationState& state,
                                    int iteration,
-                                   plamatrix::internal::BlockNormalEquations<double>* equations)
+                                   plamatrix::backend::v1::BlockNormalEquations<double>* equations)
     {
         return assemblePrimaryPriors(options, active, state, iteration, equations) +
                assembleScaleBars(options, active, state, equations) +

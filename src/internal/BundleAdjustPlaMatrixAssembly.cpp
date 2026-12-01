@@ -5,7 +5,8 @@
 #include "BundleAdjustValidation.h"
 #include "OpenMpCompat.h"
 
-#include <placamera/rig_topology.h>
+#include <plabundle/rig_topology.h>
+#include "RigPose.h"
 
 #include <algorithm>
 #include <chrono>
@@ -355,7 +356,7 @@ namespace plabundle::internal::plamatrix_ba
             return padded;
         }
 
-        void addPointResidual(plamatrix::internal::BlockNormalEquations<double>* equations,
+        void addPointResidual(plamatrix::backend::v1::BlockNormalEquations<double>* equations,
                               int primary_block,
                               int eliminated_block,
                               const double* point_jacobian,
@@ -379,7 +380,7 @@ namespace plabundle::internal::plamatrix_ba
             }
         }
 
-        void addObservation(plamatrix::internal::BlockNormalEquations<double>* equations,
+        void addObservation(plamatrix::backend::v1::BlockNormalEquations<double>* equations,
                             const BAOptions& options,
                             const ActiveProblem& active,
                             const OptimizationState& state,
@@ -591,7 +592,7 @@ namespace plabundle::internal::plamatrix_ba
                                   int iteration,
                                   std::size_t begin,
                                   std::size_t end,
-                                  plamatrix::internal::BlockNormalEquations<double>* equations,
+                                  plamatrix::backend::v1::BlockNormalEquations<double>* equations,
                                   int eliminated_block_offset,
                                   const EffectiveCameraCache* effective_camera_cache)
         {
@@ -698,7 +699,7 @@ namespace plabundle::internal::plamatrix_ba
                                       const ActiveProblem& active,
                                       const OptimizationState& state,
                                       int iteration,
-                                      plamatrix::internal::BlockNormalEquations<double>* equations,
+                                      plamatrix::backend::v1::BlockNormalEquations<double>* equations,
                                       NormalEquationAssemblyWorkspace* workspace)
         {
             const bool trace_assembly = std::getenv("METALIGN_TRACE_PLABUNDLE_ASSEMBLY") != nullptr;
@@ -803,7 +804,7 @@ namespace plabundle::internal::plamatrix_ba
             auto* errors = workspace ? &workspace->errors : &local_errors;
             partial_costs->assign(static_cast<std::size_t>(thread_count), 0.0);
             errors->assign(static_cast<std::size_t>(thread_count), {});
-            std::vector<std::unique_ptr<plamatrix::internal::BlockNormalEquations<double>>> local_partial_equations;
+            std::vector<std::unique_ptr<plamatrix::backend::v1::BlockNormalEquations<double>>> local_partial_equations;
             auto* partial_equations = workspace ? &workspace->partialEquations : &local_partial_equations;
             bool use_eliminated_shards = equations && useReferencePointParameterization(options) &&
                                          active.laserBlockCount == 0 && active.trackBlockCount > 0;
@@ -854,7 +855,7 @@ namespace plabundle::internal::plamatrix_ba
                         partial->primaryBlockSize() != kPrimaryBlockSize ||
                         partial->eliminatedBlockSize() != kEliminatedBlockSize)
                     {
-                        partial = std::make_unique<plamatrix::internal::BlockNormalEquations<double>>(
+                        partial = std::make_unique<plamatrix::backend::v1::BlockNormalEquations<double>>(
                             active.primaryBlockCount, eliminated_count, kPrimaryBlockSize, kEliminatedBlockSize);
                     }
                     else
@@ -944,7 +945,7 @@ namespace plabundle::internal::plamatrix_ba
                            const ActiveProblem& active,
                            const OptimizationState& state,
                            int iteration,
-                           plamatrix::internal::BlockNormalEquations<double>* equations,
+                           plamatrix::backend::v1::BlockNormalEquations<double>* equations,
                            NormalEquationAssemblyWorkspace* workspace)
         {
             return assembleTrackResiduals(
@@ -1160,7 +1161,7 @@ namespace plabundle::internal::plamatrix_ba
                 const double* raw_delta = scaled_primary.data() + block * kPrimaryBlockSize;
                 const std::array<double, 6> delta{
                     {raw_delta[0], raw_delta[1], raw_delta[2], raw_delta[3], raw_delta[4], raw_delta[5]}};
-                if (!placamera::applyPoseDelta(rotation, center, delta))
+                if (!applyRigPoseDelta(rotation, center, delta))
                 {
                     throw std::runtime_error("rig pose update produced an invalid rigid transform");
                 }
@@ -1200,7 +1201,7 @@ namespace plabundle::internal::plamatrix_ba
             {
                 native_cameras.push_back(camera.nativeState());
             }
-            const auto composed = placamera::composeRigCameras(native_cameras, state->rig);
+            const auto composed = composeRigCameras(native_cameras, state->rig);
             if (!composed)
             {
                 throw std::runtime_error("rig camera composition failed after update: " + composed.message());

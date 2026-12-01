@@ -2,13 +2,13 @@
 
 #include "BundleAdjustTypes.h"
 
-#include <plamatrix/internal/optimization/block_schur.h>
+#include <plamatrix/backend/v1/schur.h>
 
 namespace plabundle::internal
 {
 
-    plamatrix::internal::SchurComplementLinearBackend plaMatrixLinearBackend(BABackend backend);
+    plamatrix::backend::v1::SchurComplementLinearBackend plaMatrixLinearBackend(BABackend backend);
 
-    const char* plaMatrixLinearBackendName(plamatrix::internal::SchurComplementLinearBackend backend);
+    const char* plaMatrixLinearBackendName(plamatrix::backend::v1::SchurComplementLinearBackend backend);
 
 } // namespace plabundle::internal

@@ -5,7 +5,7 @@
 #include <plabundle/options.h>
 
 #include <placamera/frame_numeric_state.h>
-#include <placamera/camera_topology.h>
+#include <plabundle/rig_topology.h>
 
 #include <array>
 #include <string>
@@ -146,7 +146,7 @@ namespace plabundle
         std::vector<RefinedPoint> points;
         std::vector<RefinedLaserRangeShot> laserRangeShots;
         std::vector<placamera::FramePinholeNumericState> refinedCameras;
-        placamera::RigTopology refinedRig;
+        RigTopology refinedRig;
 
         bool usable() const noexcept
         {

@@ -1,7 +1,7 @@
 #include "linescan_internal.h"
 #include "linescan_assembly.h"
 
-#include <plamatrix/internal/optimization/levenberg_marquardt.h>
+#include <plamatrix/backend/v1/levenberg_marquardt.h>
 
 #include <algorithm>
 #include <cmath>
@@ -23,40 +23,40 @@ namespace plabundle::linescan::detail
             }
         }
 
-        plamatrix::internal::SchurComplementLinearBackend linearBackend(plabundle::Backend backend)
+        plamatrix::backend::v1::SchurComplementLinearBackend linearBackend(plabundle::Backend backend)
         {
             if (backend == plabundle::Backend::PlaMatrixCuda)
             {
-                return plamatrix::internal::SchurComplementLinearBackend::Cuda;
+                return plamatrix::backend::v1::SchurComplementLinearBackend::Cuda;
             }
             if (backend == plabundle::Backend::PlaMatrixOpenCl)
             {
-                return plamatrix::internal::SchurComplementLinearBackend::OpenCl;
+                return plamatrix::backend::v1::SchurComplementLinearBackend::OpenCl;
             }
             if (backend == plabundle::Backend::PlaMatrixVulkan)
             {
-                return plamatrix::internal::SchurComplementLinearBackend::Vulkan;
+                return plamatrix::backend::v1::SchurComplementLinearBackend::Vulkan;
             }
-            return plamatrix::internal::hasSparseDirectSchurSolver()
-                       ? plamatrix::internal::SchurComplementLinearBackend::SparseCpu
-                       : plamatrix::internal::SchurComplementLinearBackend::Cpu;
+            return plamatrix::backend::v1::hasSparseDirectSchurSolver()
+                       ? plamatrix::backend::v1::SchurComplementLinearBackend::SparseCpu
+                       : plamatrix::backend::v1::SchurComplementLinearBackend::Cpu;
         }
 
-        const char* linearBackendName(plamatrix::internal::SchurComplementLinearBackend backend)
+        const char* linearBackendName(plamatrix::backend::v1::SchurComplementLinearBackend backend)
         {
             switch (backend)
             {
-            case plamatrix::internal::SchurComplementLinearBackend::Cpu:
+            case plamatrix::backend::v1::SchurComplementLinearBackend::Cpu:
                 return "block_jacobi_pcg_cpu";
-            case plamatrix::internal::SchurComplementLinearBackend::DenseCpu:
+            case plamatrix::backend::v1::SchurComplementLinearBackend::DenseCpu:
                 return "dense_cholesky_cpu";
-            case plamatrix::internal::SchurComplementLinearBackend::SparseCpu:
+            case plamatrix::backend::v1::SchurComplementLinearBackend::SparseCpu:
                 return "sparse_cholesky_native_cpu";
-            case plamatrix::internal::SchurComplementLinearBackend::Cuda:
+            case plamatrix::backend::v1::SchurComplementLinearBackend::Cuda:
                 return "block_jacobi_pcg_cuda";
-            case plamatrix::internal::SchurComplementLinearBackend::OpenCl:
+            case plamatrix::backend::v1::SchurComplementLinearBackend::OpenCl:
                 return "block_jacobi_pcg_opencl";
-            case plamatrix::internal::SchurComplementLinearBackend::Vulkan:
+            case plamatrix::backend::v1::SchurComplementLinearBackend::Vulkan:
                 return "block_jacobi_pcg_vulkan";
             }
             return "unknown";
@@ -72,10 +72,10 @@ namespace plabundle::linescan::detail
             return false;
         }
         auto backend = linearBackend(options.backend);
-        if (backend == plamatrix::internal::SchurComplementLinearBackend::Cpu &&
+        if (backend == plamatrix::backend::v1::SchurComplementLinearBackend::Cpu &&
             problem->cameraParameters.size() <= static_cast<std::size_t>(std::max(1, options.maxDenseSchurCameras)))
         {
-            backend = plamatrix::internal::SchurComplementLinearBackend::DenseCpu;
+            backend = plamatrix::backend::v1::SchurComplementLinearBackend::DenseCpu;
         }
         result->linearSolverName = linearBackendName(backend);
         const Problem initialWorkingSet = *problem;
@@ -92,8 +92,8 @@ namespace plabundle::linescan::detail
                                                  ? assembly::makeLaserBlocks(*problem)
                                                  : std::vector<int>(problem->laserPoints.size(), -1);
         double currentCost = assembly::evaluateObjective(*problem, options);
-        plamatrix::internal::LevenbergMarquardtStrategy<double> lm;
-        plamatrix::internal::SchurComplementSolverWorkspace<double> workspace;
+        plamatrix::backend::v1::LevenbergMarquardtStrategy<double> lm;
+        plamatrix::backend::v1::SchurComplementSolverWorkspace<double> workspace;
         bool converged = false;
         try
         {
@@ -124,15 +124,15 @@ namespace plabundle::linescan::detail
                         setError(errorMessage, result->backendMessage);
                         return false;
                     }
-                    plamatrix::internal::SchurComplementSolverOptions<double> solverOptions;
+                    plamatrix::backend::v1::SchurComplementSolverOptions<double> solverOptions;
                     solverOptions.linearBackend = backend;
                     solverOptions.deviceIndex = options.plaMatrixDevice;
                     solverOptions.useMixedPrecision =
-                        backend == plamatrix::internal::SchurComplementLinearBackend::Vulkan;
+                        backend == plamatrix::backend::v1::SchurComplementLinearBackend::Vulkan;
                     solverOptions.maxIterations =
-                        (backend == plamatrix::internal::SchurComplementLinearBackend::Cpu ||
-                         backend == plamatrix::internal::SchurComplementLinearBackend::DenseCpu ||
-                         backend == plamatrix::internal::SchurComplementLinearBackend::SparseCpu)
+                        (backend == plamatrix::backend::v1::SchurComplementLinearBackend::Cpu ||
+                         backend == plamatrix::backend::v1::SchurComplementLinearBackend::DenseCpu ||
+                         backend == plamatrix::backend::v1::SchurComplementLinearBackend::SparseCpu)
                             ? std::max(100, static_cast<int>(problem->cameraParameters.size()) * 24)
                             : std::max(200, static_cast<int>(problem->cameraParameters.size()) * 30);
                     solverOptions.relativeTolerance = iteration < 2 ? 1.0e-3 : (iteration < 4 ? 1.0e-5 : 1.0e-8);
@@ -144,18 +144,18 @@ namespace plabundle::linescan::detail
                     solverOptions.useInitialGuess = !retryPrimaryStep.empty();
                     std::vector<double> primaryStep = retryPrimaryStep;
                     std::vector<double> eliminatedStep;
-                    auto report = plamatrix::internal::solveDampedSchurComplement(
+                    auto report = plamatrix::backend::v1::solveDampedSchurComplement(
                         equations, lm.damping(), solverOptions, workspace, &primaryStep, &eliminatedStep);
-                    if (!report.converged && (backend == plamatrix::internal::SchurComplementLinearBackend::DenseCpu ||
-                                              backend == plamatrix::internal::SchurComplementLinearBackend::SparseCpu))
+                    if (!report.converged && (backend == plamatrix::backend::v1::SchurComplementLinearBackend::DenseCpu ||
+                                              backend == plamatrix::backend::v1::SchurComplementLinearBackend::SparseCpu))
                     {
-                        backend = plamatrix::internal::SchurComplementLinearBackend::Cpu;
+                        backend = plamatrix::backend::v1::SchurComplementLinearBackend::Cpu;
                         result->linearSolverName = linearBackendName(backend);
                         solverOptions.linearBackend = backend;
                         solverOptions.useInitialGuess = false;
                         primaryStep.clear();
                         eliminatedStep.clear();
-                        report = plamatrix::internal::solveDampedSchurComplement(
+                        report = plamatrix::backend::v1::solveDampedSchurComplement(
                             equations, lm.damping(), solverOptions, workspace, &primaryStep, &eliminatedStep);
                     }
                     if (isCancelled())

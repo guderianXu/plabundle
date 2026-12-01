@@ -7,7 +7,7 @@
 #include "BundleAdjustQuality.h"
 #include "BundleAdjustValidation.h"
 
-#include <plamatrix/internal/optimization/block_schur.h>
+#include <plamatrix/backend/v1/schur.h>
 
 #include <algorithm>
 #include <chrono>
@@ -162,7 +162,7 @@ namespace plabundle::internal
     BAResult optimizePointsWithPlaMatrix(const std::vector<CameraState>& cameras,
                                          const std::vector<BATrack>& tracks,
                                          const BAOptions& options,
-                                         plamatrix::internal::SchurComplementSolverWorkspace<double>* solver_workspace)
+                                         plamatrix::backend::v1::SchurComplementSolverWorkspace<double>* solver_workspace)
     {
         BAResult result;
         result.requestedBackend = options.backend;
@@ -214,7 +214,7 @@ namespace plabundle::internal
         int iterations = 0;
         double minimum_linear_tolerance = std::numeric_limits<double>::infinity();
         double maximum_linear_tolerance = 0.0;
-        plamatrix::internal::SchurComplementSolverWorkspace<double> local_solver_workspace;
+        plamatrix::backend::v1::SchurComplementSolverWorkspace<double> local_solver_workspace;
         auto& active_solver_workspace = solver_workspace ? *solver_workspace : local_solver_workspace;
         plamatrix_ba::NormalEquationAssemblyWorkspace assembly_workspace(active);
         plamatrix_ba::ReferenceSchurWorkspace reference_schur_workspace(active);
@@ -308,13 +308,13 @@ namespace plabundle::internal
                         }
                     }
 
-                    plamatrix::internal::SchurComplementSolverOptions<double> solver_options;
+                    plamatrix::backend::v1::SchurComplementSolverOptions<double> solver_options;
                     solver_options.linearBackend = solver_backend;
                     solver_options.deviceIndex = options.plaMatrixDevice;
                     solver_options.maxIterations =
-                        (solver_backend == plamatrix::internal::SchurComplementLinearBackend::Cpu ||
-                         solver_backend == plamatrix::internal::SchurComplementLinearBackend::DenseCpu ||
-                         solver_backend == plamatrix::internal::SchurComplementLinearBackend::SparseCpu)
+                        (solver_backend == plamatrix::backend::v1::SchurComplementLinearBackend::Cpu ||
+                         solver_backend == plamatrix::backend::v1::SchurComplementLinearBackend::DenseCpu ||
+                         solver_backend == plamatrix::backend::v1::SchurComplementLinearBackend::SparseCpu)
                             ? std::max(50, active.primaryBlockCount * 12)
                             : std::max(200, active.primaryBlockCount * 30);
                     // The reference path uses a direct sparse factorization. Its
@@ -330,9 +330,9 @@ namespace plabundle::internal
                     solver_options.preconditionerClusterSize = options.plaMatrixPreconditionerClusterSize;
                     solver_options.useInitialGuess = !use_reference_online_schur && !retry_primary_step.empty();
                     solver_options.useMixedPrecision =
-                        solver_backend == plamatrix::internal::SchurComplementLinearBackend::Vulkan ||
+                        solver_backend == plamatrix::backend::v1::SchurComplementLinearBackend::Vulkan ||
                         (options.enablePlaMatrixMixedPrecision &&
-                         solver_backend == plamatrix::internal::SchurComplementLinearBackend::Cuda &&
+                         solver_backend == plamatrix::backend::v1::SchurComplementLinearBackend::Cuda &&
                          active.primaryBlockCount >= 50);
                     if (use_reference_online_schur || retry_primary_step.empty())
                     {
@@ -345,11 +345,11 @@ namespace plabundle::internal
                     eliminated_step.clear();
                     const auto& equations = use_reference_online_schur ? reference_schur_workspace.reducedEquations
                                                                        : assembly_workspace.equations;
-                    plamatrix::internal::SchurComplementSolverReport<double> solver_report;
+                    plamatrix::backend::v1::SchurComplementSolverReport<double> solver_report;
                     try
                     {
                         solver_report =
-                            plamatrix::internal::solveDampedSchurComplement(equations,
+                            plamatrix::backend::v1::solveDampedSchurComplement(equations,
                                                                             use_reference_online_schur ? 0.0 : damping,
                                                                             solver_options,
                                                                             active_solver_workspace,
@@ -372,7 +372,7 @@ namespace plabundle::internal
                     {
                         result.plaMatrixPreconditionerName = solver_report.preconditionerName;
                     }
-                    if (solver_backend != plamatrix::internal::SchurComplementLinearBackend::Cpu)
+                    if (solver_backend != plamatrix::backend::v1::SchurComplementLinearBackend::Cpu)
                     {
                         if (solver_report.schurPatternReused)
                         {

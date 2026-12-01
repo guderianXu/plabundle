@@ -4,7 +4,7 @@
 #include "BundleAdjustPlaMatrixProblem.h"
 #include "../pose_prior_internal.h"
 
-#include <plamatrix/internal/optimization/robust_loss.h>
+#include <plamatrix/backend/v1/robust_loss.h>
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +22,7 @@ namespace plabundle::internal::plamatrix_ba
                 squared_norm += output->residual[static_cast<std::size_t>(index)] *
                                 output->residual[static_cast<std::size_t>(index)];
             }
-            const auto robust = plamatrix::internal::evaluateHuberLoss(squared_norm, huber_delta);
+            const auto robust = plamatrix::backend::v1::evaluateHuberLoss(squared_norm, huber_delta);
             output->normalWeight = robust.weight;
             output->robustCost = robust.cost;
             return std::isfinite(output->normalWeight) && std::isfinite(output->robustCost);

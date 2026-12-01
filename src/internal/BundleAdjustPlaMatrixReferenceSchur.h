@@ -2,7 +2,7 @@
 
 #include "BundleAdjustPlaMatrixAssembly.h"
 
-#include <plamatrix/internal/optimization/block_schur.h>
+#include <plamatrix/backend/v1/schur.h>
 
 #include <array>
 #include <exception>
@@ -41,7 +41,7 @@ namespace plabundle::internal::plamatrix_ba
     {
         explicit ReferenceSchurWorkspace(const ActiveProblem& active);
 
-        plamatrix::internal::BlockNormalEquations<double> reducedEquations;
+        plamatrix::backend::v1::BlockNormalEquations<double> reducedEquations;
         std::vector<std::vector<double>> partialDiagonals;
         std::vector<std::vector<double>> partialDirectRhs;
         std::vector<std::vector<double>> partialSchurRhs;

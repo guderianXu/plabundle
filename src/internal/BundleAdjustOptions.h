@@ -4,7 +4,7 @@
 #include "CameraState.h"
 
 #include <plabundle/options.h>
-#include <placamera/camera_topology.h>
+#include <plabundle/rig_topology.h>
 
 #include <vector>
 
@@ -29,7 +29,7 @@ namespace plabundle::internal
         BAGaugePolicy gaugePolicy = BAGaugePolicy::AutoAnchor;
         std::vector<int> fixedCameraIndices;
         std::vector<int> fixedTrackIndices;
-        placamera::RigTopology rig;
+        RigTopology rig;
     };
 
     inline bool sharedIntrinsicParameterEnabled(const BAOptions& options, BAIntrinsicParameter parameter) noexcept

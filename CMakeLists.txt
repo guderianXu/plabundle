@@ -1,10 +1,14 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(plabundle
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "C++ bundle and control-network adjustment library powered by PlaMatrix"
     LANGUAGES CXX
 )
+
+if(MSVC)
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
+endif()
 
 include(CTest)
 include(GNUInstallDirs)
@@ -33,7 +37,7 @@ if(NOT TARGET plamatrix::plamatrix)
             EXCLUDE_FROM_ALL
         )
     else()
-        find_package(plamatrix CONFIG REQUIRED)
+        find_package(plamatrix 1.1 CONFIG REQUIRED)
     endif()
 endif()
 
@@ -50,7 +54,7 @@ if(NOT TARGET placamera::placamera)
             EXCLUDE_FROM_ALL
         )
     else()
-        find_package(placamera CONFIG REQUIRED)
+        find_package(placamera 0.2 CONFIG REQUIRED)
     endif()
 endif()
 
@@ -70,6 +74,7 @@ add_library(plabundle STATIC
     src/photo_alignment.cpp
     src/pose_prior.cpp
     src/problem.cpp
+    src/rig_topology.cpp
     src/solver.cpp
     src/internal/BundleAdjustAdaptiveCameraModel.cpp
     src/internal/BundleAdjustPlaMatrix.cpp
@@ -150,7 +155,7 @@ configure_package_config_file(
 write_basic_package_version_file(
     ${CMAKE_CURRENT_BINARY_DIR}/plabundleConfigVersion.cmake
     VERSION ${PROJECT_VERSION}
-    COMPATIBILITY SameMajorVersion
+    COMPATIBILITY SameMinorVersion
 )
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/plabundleConfig.cmake

@@ -2,7 +2,7 @@
 
 #include "internal/CameraState.h"
 
-#include <placamera/rig_topology.h>
+#include <plabundle/rig_topology.h>
 
 #include <algorithm>
 #include <cmath>
@@ -161,7 +161,7 @@ namespace plabundle
             setError(error, "problem requires at least one track");
             return false;
         }
-        const auto composed_cameras = placamera::composeRigCameras(problem.cameras, problem.rig);
+        const auto composed_cameras = composeRigCameras(problem.cameras, problem.rig);
         if (!composed_cameras)
         {
             setError(error, composed_cameras.message());

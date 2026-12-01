@@ -3,7 +3,7 @@
 #include <plabundle/constraints.h>
 
 #include <placamera/frame_numeric_state.h>
-#include <placamera/camera_topology.h>
+#include <plabundle/rig_topology.h>
 
 #include <optional>
 #include <string>
@@ -49,7 +49,7 @@ namespace plabundle
         std::vector<ScaleBarConstraint> scaleBarConstraints;
         std::vector<std::optional<CameraPosePrior>> cameraPosePriors;
         std::optional<CameraPlaneConstraint> cameraPlaneConstraint;
-        placamera::RigTopology rig;
+        RigTopology rig;
         Gauge gauge;
     };
 

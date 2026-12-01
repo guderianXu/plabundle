@@ -1,6 +1,6 @@
 #include <plabundle/constraints.h>
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/core/execution_policy.h>
+#include <plamatrix/backend/v1/execution_policy.h>
 
 #include "control_point_internal.h"
 
@@ -57,7 +57,7 @@ namespace plabundle
             }
 
             const double threshold = std::max(1.0, maximum) * 1.0e-12;
-            const plamatrix::internal::ScopedExecutionPolicy cpu_only(plamatrix::internal::ExecutionPolicy::CpuOnly);
+            const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
             const auto factor = toMatrix(matrix).llt();
             if (factor.info() != plamatrix::Success)
             {
@@ -118,8 +118,8 @@ namespace plabundle
                 {
                     return false;
                 }
-                const plamatrix::internal::ScopedExecutionPolicy cpu_only(
-                    plamatrix::internal::ExecutionPolicy::CpuOnly);
+                const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(
+                    plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
                 const auto inverse = toMatrix(lower).fullPivLu().solve(plamatrix::Matrix3d::Identity());
                 for (int column = 0; column < 3; ++column)
                 {
@@ -139,8 +139,8 @@ namespace plabundle
                     setError(error, "control-point square-root information contains a non-finite value");
                     return false;
                 }
-                const plamatrix::internal::ScopedExecutionPolicy cpu_only(
-                    plamatrix::internal::ExecutionPolicy::CpuOnly);
+                const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(
+                    plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
                 const auto weight = toMatrix(constraint.uncertaintyMatrix);
                 const auto information_matrix = (weight.transpose() * weight).eval();
                 std::array<double, 9> information{};
@@ -179,7 +179,7 @@ namespace plabundle
                 return false;
             }
             const auto& matrix = whitening.matrix;
-            const plamatrix::internal::ScopedExecutionPolicy cpu_only(plamatrix::internal::ExecutionPolicy::CpuOnly);
+            const plamatrix::backend::v1::ScopedExecutionPolicy cpu_only(plamatrix::backend::v1::ExecutionPolicy::CpuOnly);
             const auto factor = toMatrix(matrix).fullPivLu();
             const double determinant = factor.determinant();
             if (!std::isfinite(determinant) || std::abs(determinant) <= 1.0e-18)

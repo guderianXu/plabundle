@@ -55,23 +55,24 @@ developer build.
 
 ## Camera boundary
 
-PlaCamera is the sole owner of camera geometry, projection, calibration and
-rig topology. PlaBundle consumes `placamera::FramePinholeNumericState` values
-through `Problem::cameras` and `Problem::sharedIntrinsicReferenceCameras`, and
-returns the accepted states through `Result::refinedCameras`. PlaBundle does
-not define a second camera or rig implementation: the solver consumes the
-installed PlaCamera numeric-state, projection, parameter-layout, pose-update
-and topology-composition APIs directly.
+PlaCamera owns camera geometry, projection and calibration. PlaBundle consumes
+`placamera::FramePinholeNumericState` through `Problem::cameras` and
+`Problem::sharedIntrinsicReferenceCameras`, and returns accepted states through
+`Result::refinedCameras`. The solver differentiates the same numeric projection
+used to evaluate the observation residual.
+
+`plabundle/rig_topology.h` defines the solver's capture and sensor blocks.
+Use `plabundle::RigTopology` for `Problem::rig` and `Result::refinedRig`.
+Its capture and sensor fields retain their previous layout and conventions.
 
 ## PlaMatrix boundary
 
 PlaBundle owns camera, observation, constraint, and BA solver semantics.
 PlaMatrix's public Eigen-style `Matrix` and vector types provide the direct
-numeric API. PlaBundle's implementation uses reviewed `plamatrix/internal/`
-headers for finite statistics, robust loss, LM strategy, block-Schur equations
-and solver, and the optional OpenCL runtime. PlaBundle does not depend on the
-legacy `DenseMatrix`/`Vec2`-style API or directly manage device buffers. The
-accelerated backends remain behind PlaMatrix's internal Schur interface.
+numeric API. PlaBundle uses the installed `plamatrix/backend/v1/` contract for
+execution policy, finite statistics, robust loss, LM strategy, block-Schur equations
+and solvers, and OpenCL and Vulkan capability checks. PlaMatrix owns the accelerated
+Schur implementations and their device buffers.
 
 `PlaBundle.PlaMatrixBoundary` checks every library, test, benchmark, and
 example C++ source for legacy types and reviews the allowed PlaMatrix header

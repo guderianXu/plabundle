@@ -1,6 +1,6 @@
 #include "BundleAdjustPlaMatrixProblem.h"
 
-#include <plamatrix/internal/ops/statistics.h>
+#include <plamatrix/backend/v1/statistics.h>
 
 #include <algorithm>
 #include <cmath>
@@ -19,7 +19,7 @@ namespace plabundle::internal::plamatrix_ba
 
         double medianOr(std::vector<double> values, double fallback)
         {
-            return plamatrix::internal::finiteMedian(std::move(values)).value_or(fallback);
+            return plamatrix::backend::v1::finiteMedian(std::move(values)).value_or(fallback);
         }
 
         struct GroupSamples

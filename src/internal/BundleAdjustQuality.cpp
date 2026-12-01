@@ -3,7 +3,7 @@
 #include "BundleAdjustValidation.h"
 #include "ParallelFor.h"
 
-#include <plamatrix/internal/ops/statistics.h>
+#include <plamatrix/backend/v1/statistics.h>
 #include <plamatrix/dense/matrix.h>
 
 #include <algorithm>
@@ -74,7 +74,7 @@ namespace plabundle::internal
             stats.rms = stats.count > 0 ? std::sqrt(sumSquared / static_cast<double>(stats.count)) : 0.0;
             if (!distances.empty())
             {
-                stats.median = plamatrix::internal::finiteMedian(std::move(distances)).value_or(0.0);
+                stats.median = plamatrix::backend::v1::finiteMedian(std::move(distances)).value_or(0.0);
             }
             return stats;
         }
@@ -396,7 +396,7 @@ namespace plabundle::internal
             return threshold;
         }
 
-        const double median = plamatrix::internal::finiteMedian(std::move(finiteValues)).value_or(0.0);
+        const double median = plamatrix::backend::v1::finiteMedian(std::move(finiteValues)).value_or(0.0);
         return std::max(threshold, medianFactor * median);
     }
 

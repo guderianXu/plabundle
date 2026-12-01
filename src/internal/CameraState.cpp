@@ -20,30 +20,6 @@ namespace plabundle::internal
             return std::all_of(values.begin(), values.end(), [](double value) { return finite(value); });
         }
 
-        std::shared_ptr<const placamera::FramePinholeDefinition>
-        makeDefinition(const placamera::FramePinholeNumericState& state)
-        {
-            return placamera::FramePinholeDefinition::create(state.definitionId(),
-                                                             state.intrinsics(),
-                                                             state.distortion(),
-                                                             state.pixelConvention(),
-                                                             state.groundFrame(),
-                                                             state.depthAxisFlipped(),
-                                                             state.projectionModel(),
-                                                             state.sensorMount());
-        }
-
-        placamera::FramePinholeModel makeModel(const placamera::FramePinholeNumericState& state)
-        {
-            return placamera::FramePinholeModel::create(state.instanceId(),
-                                                        state.imageId(),
-                                                        makeDefinition(state),
-                                                        state.imageSize(),
-                                                        state.pose(),
-                                                        state.captureTime(),
-                                                        state.acquisition());
-        }
-
         std::array<double, 3> toCameraPoint(const placamera::Pose& pose,
                                             const std::array<double, 3>& world) noexcept
         {
@@ -64,15 +40,6 @@ namespace plabundle::internal
                    model == placamera::FrameProjectionModel::Fisheye ||
                    model == placamera::FrameProjectionModel::EquidistantFisheye ||
                    model == placamera::FrameProjectionModel::EquisolidFisheye;
-        }
-
-        void copyParameterDerivative(const placamera::BundleProjectionLinearization& source,
-                                     std::size_t source_column,
-                                     double* target)
-        {
-            const std::size_t count = source.layout.parameterCount();
-            target[0] = source.parameterJacobian[source_column];
-            target[kCameraParameterCount] = source.parameterJacobian[count + source_column];
         }
 
     } // namespace
@@ -354,21 +321,46 @@ namespace plabundle::internal
                 effective[index] = parameters[index];
             }
         }
-        setIntrinsics(effective[0], effective[0] * std::exp(effective[1]), effective[2], effective[3]);
-        auto intrinsics = _camera.intrinsics();
-        intrinsics.skew = effective[9];
-        _camera.setIntrinsics(intrinsics);
-        auto distortion = _camera.distortion();
-        distortion.radialK1 = effective[4];
-        distortion.radialK2 = effective[5];
-        distortion.radialK3 = effective[6];
-        distortion.tangentialP1 = effective[7];
-        distortion.tangentialP2 = effective[8];
-        distortion.radialK4 = effective[10];
-        distortion.tangentialP3 = effective[11];
-        distortion.tangentialP4 = effective[12];
-        _camera.setDistortion(distortion);
-        return validateNumericalState(error);
+        try
+        {
+            auto updated = _camera;
+            if (mask[0] || mask[1] || mask[2] || mask[3] || mask[9])
+            {
+                auto intrinsics = updated.intrinsics();
+                if (mask[0] || mask[1])
+                {
+                    intrinsics.focalX = effective[0];
+                    intrinsics.focalY = effective[0] * std::exp(effective[1]);
+                }
+                intrinsics.principalX = effective[2];
+                intrinsics.principalY = effective[3];
+                intrinsics.skew = effective[9];
+                updated.setIntrinsics(intrinsics);
+            }
+            if (mask[4] || mask[5] || mask[6] || mask[7] || mask[8] || mask[10] || mask[11] || mask[12])
+            {
+                auto distortion = updated.distortion();
+                distortion.radialK1 = effective[4];
+                distortion.radialK2 = effective[5];
+                distortion.radialK3 = effective[6];
+                distortion.tangentialP1 = effective[7];
+                distortion.tangentialP2 = effective[8];
+                distortion.radialK4 = effective[10];
+                distortion.tangentialP3 = effective[11];
+                distortion.tangentialP4 = effective[12];
+                updated.setDistortion(distortion);
+            }
+            _camera = std::move(updated);
+            return true;
+        }
+        catch (const placamera::CameraValidationError& exception)
+        {
+            if (error)
+            {
+                *error = exception.what();
+            }
+            return false;
+        }
     }
 
     void CameraState::applyDeltaPose(const double delta[6]) noexcept
@@ -385,7 +377,7 @@ namespace plabundle::internal
     }
 
     bool CameraState::linearize(const std::array<double, 3>& point,
-                                double,
+                                double observationLine,
                                 bool includeParameters,
                                 ProjectionLinearization* output) const noexcept
     {
@@ -393,91 +385,80 @@ namespace plabundle::internal
         {
             return false;
         }
-        try
-        {
-            const auto model = makeModel(_camera);
-            const placamera::GroundCoordinate ground{_camera.groundFrame(), point};
-            const auto linearization = placamera::linearizeForBundle(model, ground);
-            if (!linearization)
-            {
-                return false;
-            }
-            const auto& source = linearization.value();
-            output->projection.pixel = {{source.projection.image.sample, source.projection.image.line}};
-            output->projection.positiveDepth = source.projection.positiveDepth.value_or(0.0);
-            const auto rotation = _camera.pose().cameraToWorldRotation;
-            for (int pixel_axis = 0; pixel_axis < 2; ++pixel_axis)
-            {
-                for (int camera_axis = 0; camera_axis < 3; ++camera_axis)
-                {
-                    double derivative = 0.0;
-                    for (int world_axis = 0; world_axis < 3; ++world_axis)
-                    {
-                        derivative += source.pointJacobian[pixel_axis * 3 + world_axis] *
-                                      rotation[world_axis * 3 + camera_axis];
-                    }
-                    output->cameraPointJacobian[pixel_axis * 3 + camera_axis] = derivative;
-                }
-            }
-            output->parameterJacobian.fill(0.0);
-            if (!includeParameters)
-            {
-                return true;
-            }
-            const auto calibration = _camera.calibration();
-            const double aspect = _camera.intrinsics().focalX > 0.0
-                                      ? _camera.intrinsics().focalY / _camera.intrinsics().focalX
-                                      : 1.0;
-            double derivativeF[2] = {0.0, 0.0};
-            double derivativeB1[2] = {0.0, 0.0};
-            for (const auto& block : source.layout.blocks)
-            {
-                for (std::size_t component = 0; component < block.size; ++component)
-                {
-                    const std::size_t column = block.offset + component;
-                    double sample = source.parameterJacobian[column];
-                    double line = source.parameterJacobian[source.layout.parameterCount() + column];
-                    auto assign = [&](std::size_t target)
-                    {
-                        output->parameterJacobian[target] = sample;
-                        output->parameterJacobian[kCameraParameterCount + target] = line;
-                    };
-                    if (block.name == "calibration.f")
-                    {
-                        derivativeF[0] += sample;
-                        derivativeF[1] += line;
-                    }
-                    else if (block.name == "calibration.b1")
-                    {
-                        derivativeB1[0] += sample;
-                        derivativeB1[1] += line;
-                    }
-                    else if (block.name == "calibration.cx") assign(2);
-                    else if (block.name == "calibration.cy") assign(3);
-                    else if (block.name == "calibration.b2") assign(9);
-                    else if (block.name == "distortion.k1") assign(4);
-                    else if (block.name == "distortion.k2") assign(5);
-                    else if (block.name == "distortion.k3") assign(6);
-                    else if (block.name == "distortion.k4") assign(10);
-                    else if (block.name == "distortion.p1") assign(7);
-                    else if (block.name == "distortion.p2") assign(8);
-                    else if (block.name == "distortion.p3") assign(11);
-                    else if (block.name == "distortion.p4") assign(12);
-                }
-            }
-            output->parameterJacobian[0] = aspect * derivativeF[0] + (1.0 - aspect) * derivativeB1[0];
-            output->parameterJacobian[kCameraParameterCount] =
-                aspect * derivativeF[1] + (1.0 - aspect) * derivativeB1[1];
-            const double focalY = _camera.intrinsics().focalY;
-            output->parameterJacobian[1] = focalY * (derivativeF[0] - derivativeB1[0]);
-            output->parameterJacobian[kCameraParameterCount + 1] = focalY * (derivativeF[1] - derivativeB1[1]);
-            (void)calibration;
-            return true;
-        }
-        catch (...)
+        ProjectionLinearization result{};
+        if (!projectWorldPointWithDepthAtLine(point.data(), observationLine, result.projection.pixel.data(),
+                                              result.projection.positiveDepth))
         {
             return false;
         }
+
+        std::array<double, 6> world_jacobian{};
+        double depth = 0.0;
+        for (std::size_t axis = 0; axis < point.size(); ++axis)
+        {
+            const double step = 1.0e-6 * std::max(1.0, std::abs(point[axis]));
+            auto plus = point;
+            auto minus = point;
+            plus[axis] += step;
+            minus[axis] -= step;
+            std::array<double, 2> plus_pixel{}, minus_pixel{};
+            if (!projectWorldPointWithDepthAtLine(plus.data(), observationLine, plus_pixel.data(), depth) ||
+                !projectWorldPointWithDepthAtLine(minus.data(), observationLine, minus_pixel.data(), depth))
+            {
+                return false;
+            }
+            world_jacobian[axis] = (plus_pixel[0] - minus_pixel[0]) / (2.0 * step);
+            world_jacobian[axis + 3] = (plus_pixel[1] - minus_pixel[1]) / (2.0 * step);
+        }
+        const auto& rotation = _camera.pose().cameraToWorldRotation;
+        for (std::size_t row = 0; row < 2; ++row)
+        {
+            for (std::size_t camera_axis = 0; camera_axis < 3; ++camera_axis)
+            {
+                for (std::size_t world_axis = 0; world_axis < 3; ++world_axis)
+                {
+                    result.cameraPointJacobian[row * 3 + camera_axis] +=
+                        world_jacobian[row * 3 + world_axis] * rotation[world_axis * 3 + camera_axis];
+                }
+            }
+        }
+
+        if (includeParameters)
+        {
+            // Differentiate the same parameter block the solver updates, including log(fy/fx).
+            constexpr std::array<double, kCameraParameterCount> steps{
+                1e-5, 1e-5, 1e-5, 1e-5, 1e-7, 1e-7, 1e-7, 1e-7, 1e-7, 1e-5, 1e-7, 1e-7, 1e-7};
+            const auto parameters = parameterBlock();
+            const auto supported = supportedParameters();
+            for (std::size_t column = 0; column < parameters.size(); ++column)
+            {
+                if (!supported[column])
+                {
+                    continue;
+                }
+                const double step = column == 0 ? std::min(steps[column], parameters[column] * 0.5) : steps[column];
+                auto plus_parameters = parameters;
+                auto minus_parameters = parameters;
+                plus_parameters[column] += step;
+                minus_parameters[column] -= step;
+                const double span = plus_parameters[column] - minus_parameters[column];
+                CameraParameterMask mask{};
+                mask[column] = true;
+                CameraState plus(*this), minus(*this);
+                std::array<double, 2> plus_pixel{}, minus_pixel{};
+                if (!(span > 0.0) || !plus.setParameterBlock(plus_parameters, mask) ||
+                    !minus.setParameterBlock(minus_parameters, mask) ||
+                    !plus.projectWorldPointWithDepthAtLine(point.data(), observationLine, plus_pixel.data(), depth) ||
+                    !minus.projectWorldPointWithDepthAtLine(point.data(), observationLine, minus_pixel.data(), depth))
+                {
+                    return false;
+                }
+                result.parameterJacobian[column] = (plus_pixel[0] - minus_pixel[0]) / span;
+                result.parameterJacobian[kCameraParameterCount + column] = (plus_pixel[1] - minus_pixel[1]) / span;
+            }
+        }
+        *output = result;
+        return true;
     }
 
     const placamera::FramePinholeNumericState& CameraState::nativeState() const noexcept { return _camera; }

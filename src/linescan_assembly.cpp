@@ -1,6 +1,6 @@
 #include "linescan_assembly.h"
 
-#include <plamatrix/internal/optimization/robust_loss.h>
+#include <plamatrix/backend/v1/robust_loss.h>
 
 #include <algorithm>
 #include <cmath>
@@ -137,7 +137,7 @@ namespace plabundle::linescan::detail::assembly
 
         void addPointPrior(const LaserPoint& laserPoint,
                            int laserBlock,
-                           plamatrix::internal::BlockNormalEquations<double>* equations)
+                           plamatrix::backend::v1::BlockNormalEquations<double>* equations)
         {
             double residual[3]{};
             for (int row = 0; row < 3; ++row)
@@ -168,7 +168,7 @@ namespace plabundle::linescan::detail::assembly
                 {
                     return std::numeric_limits<double>::infinity();
                 }
-                cost += plamatrix::internal::evaluateHuberLoss(residual[0] * residual[0] + residual[1] * residual[1],
+                cost += plamatrix::backend::v1::evaluateHuberLoss(residual[0] * residual[0] + residual[1] * residual[1],
                                                                imageDelta)
                             .cost;
             }
@@ -179,7 +179,7 @@ namespace plabundle::linescan::detail::assembly
                                 const Options& options,
                                 std::size_t begin,
                                 std::size_t end,
-                                plamatrix::internal::BlockNormalEquations<double>* equations)
+                                plamatrix::backend::v1::BlockNormalEquations<double>* equations)
         {
             const double imageDelta = options.imageHuberDeltaPixels / options.imageSigmaPixels;
             for (std::size_t index = begin; index < end; ++index)
@@ -192,7 +192,7 @@ namespace plabundle::linescan::detail::assembly
                 {
                     throw std::runtime_error("line-scan image projection failed during linearization");
                 }
-                const auto robust = plamatrix::internal::evaluateHuberLoss(
+                const auto robust = plamatrix::backend::v1::evaluateHuberLoss(
                     residual[0] * residual[0] + residual[1] * residual[1], imageDelta);
                 equations->addResidualBlock(observation.cameraIndex,
                                             observation.pointIndex,
@@ -275,7 +275,7 @@ namespace plabundle::linescan::detail::assembly
                 return std::numeric_limits<double>::infinity();
             }
             cost += options.laserRangeWeight *
-                    plamatrix::internal::evaluateHuberLoss(residual * residual, options.laserRangeHuberDeltaSigma).cost;
+                    plamatrix::backend::v1::evaluateHuberLoss(residual * residual, options.laserRangeHuberDeltaSigma).cost;
             if (laserPoint.mode == LaserPointMode::Constrained)
             {
                 double prior[3]{};
@@ -293,12 +293,12 @@ namespace plabundle::linescan::detail::assembly
         return cost;
     }
 
-    plamatrix::internal::BlockNormalEquations<double>
+    plamatrix::backend::v1::BlockNormalEquations<double>
     buildEquations(const Problem& problem, const Options& options, const std::vector<int>& laserBlocks)
     {
         const int constrainedLaserCount = static_cast<int>(
             std::count_if(laserBlocks.begin(), laserBlocks.end(), [](int block) { return block >= 0; }));
-        plamatrix::internal::BlockNormalEquations<double> equations(
+        plamatrix::backend::v1::BlockNormalEquations<double> equations(
             problem.cameraParameters.size(), problem.tiePoints.size() + constrainedLaserCount, 6, 3);
         const int requestedThreads = options.threadCount > 0 ? options.threadCount : maxThreads();
         const int threadCount =
@@ -309,12 +309,12 @@ namespace plabundle::linescan::detail::assembly
         }
         else
         {
-            std::vector<std::unique_ptr<plamatrix::internal::BlockNormalEquations<double>>> partials;
+            std::vector<std::unique_ptr<plamatrix::backend::v1::BlockNormalEquations<double>>> partials;
             std::vector<std::exception_ptr> errors(static_cast<std::size_t>(threadCount));
             partials.reserve(static_cast<std::size_t>(threadCount));
             for (int thread = 0; thread < threadCount; ++thread)
             {
-                partials.push_back(std::make_unique<plamatrix::internal::BlockNormalEquations<double>>(
+                partials.push_back(std::make_unique<plamatrix::backend::v1::BlockNormalEquations<double>>(
                     problem.cameraParameters.size(), problem.tiePoints.size() + constrainedLaserCount, 6, 3));
             }
 #ifdef PLABUNDLE_ENABLE_OPENMP
@@ -378,7 +378,7 @@ namespace plabundle::linescan::detail::assembly
                 throw std::runtime_error("line-scan laser range is numerically invalid");
             }
             const auto robust =
-                plamatrix::internal::evaluateHuberLoss(residual * residual, options.laserRangeHuberDeltaSigma);
+                plamatrix::backend::v1::evaluateHuberLoss(residual * residual, options.laserRangeHuberDeltaSigma);
             const double weight = options.laserRangeWeight * robust.weight;
             const int laserBlock = laserBlocks[observation.laserPointIndex];
             if (laserBlock >= 0)

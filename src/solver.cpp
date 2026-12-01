@@ -7,7 +7,7 @@
 #include "internal/BundleAdjustValidation.h"
 #include "internal/Conversion.h"
 
-#include <placamera/rig_topology.h>
+#include <plabundle/rig_topology.h>
 
 #include <algorithm>
 #include <cmath>
@@ -21,7 +21,7 @@ namespace plabundle
 {
     struct SolverWorkspace::Impl
     {
-        plamatrix::internal::SchurComplementSolverWorkspace<double> linearWorkspace;
+        plamatrix::backend::v1::SchurComplementSolverWorkspace<double> linearWorkspace;
     };
 
     SolverWorkspace::SolverWorkspace() : _impl(std::make_unique<Impl>()) {}
@@ -277,9 +277,9 @@ namespace plabundle
                                   Backend requestedBackend,
                                   Backend usedBackend,
                                   const std::string& selectionReason,
-                                  plamatrix::internal::SchurComplementSolverWorkspace<double>* linear_workspace)
+                                  plamatrix::backend::v1::SchurComplementSolverWorkspace<double>* linear_workspace)
         {
-            const auto composed_cameras = placamera::composeRigCameras(problem.cameras, problem.rig);
+            const auto composed_cameras = composeRigCameras(problem.cameras, problem.rig);
             if (!composed_cameras)
             {
                 return makeFailure(
@@ -305,7 +305,7 @@ namespace plabundle
                               const Options& options,
                               Backend requestedBackend,
                               const std::string& reason,
-                              plamatrix::internal::SchurComplementSolverWorkspace<double>* linear_workspace,
+                              plamatrix::backend::v1::SchurComplementSolverWorkspace<double>* linear_workspace,
                               const Result* previousAttempt = nullptr)
         {
             Options cpu_options = options;
@@ -327,7 +327,7 @@ namespace plabundle
                                             const Options& options,
                                             Backend requestedBackend,
                                             const std::string& reason,
-                                            plamatrix::internal::SchurComplementSolverWorkspace<double>* linear_workspace,
+                                            plamatrix::backend::v1::SchurComplementSolverWorkspace<double>* linear_workspace,
                                             const Result* previousAttempt = nullptr,
                                             const std::string& previousQualityMessage = {})
         {

@@ -10,12 +10,9 @@
 #include "BundleAdjustResult.h"
 #include "BundleAdjustTypes.h"
 
-#include <string>
+#include <plamatrix/backend/v1/schur.h>
 
-namespace plamatrix::internal
-{
-    template <typename Scalar> class SchurComplementSolverWorkspace;
-}
+#include <string>
 
 namespace plabundle::internal
 {
@@ -27,6 +24,6 @@ namespace plabundle::internal
     BAResult optimizePointsWithPlaMatrix(const std::vector<CameraState>& cameras,
                                          const std::vector<BATrack>& tracks,
                                          const BAOptions& options,
-                                         plamatrix::internal::SchurComplementSolverWorkspace<double>* solver_workspace = nullptr);
+                                         plamatrix::backend::v1::SchurComplementSolverWorkspace<double>* solver_workspace = nullptr);
 
 } // namespace plabundle::internal

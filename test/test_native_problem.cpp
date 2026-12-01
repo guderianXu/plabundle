@@ -1,4 +1,7 @@
+#include "internal/CameraState.h"
+
 #include <plabundle/problem.h>
+#include <plabundle/rig_topology.h>
 #include <plabundle/solver.h>
 
 #include <placamera/frame_camera.h>
@@ -6,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -91,4 +95,52 @@ TEST(PlaBundleNativeProblemTest, ReferenceOnlineSchurSolvesUsingPlaMatrixSmallIn
     EXPECT_TRUE(result.plaMatrix.referenceOnlineSchurUsed) << result.backendMessage;
     EXPECT_TRUE(result.usable()) << result.backendMessage;
     EXPECT_LT(result.plaMatrix.finalCost, result.plaMatrix.initialCost);
+}
+
+
+TEST(PlaBundleNativeProblemTest, ComposesAndValidatesSolverRig)
+{
+    const std::vector cameras{makeCamera("camera-0", "image-0", 0.0),
+                              makeCamera("camera-1", "image-1", 1.0)};
+    plabundle::RigTopology rig;
+    rig.captures.push_back({});
+    rig.captures.back().rigId = 0;
+    rig.captures.back().captureId = 0;
+    rig.captures.back().rigCenterInWorld = {4.0, 5.0, 6.0};
+    rig.sensors = {{.rigId = 0, .sensorId = 0},
+                   {.rigId = 0, .sensorId = 1, .cameraCenterInRig = {2.0, 0.0, 0.0}}};
+    rig.cameraBindings = {{0, 0, 0, 0}, {1, 0, 0, 1}};
+
+    const auto composed = plabundle::composeRigCameras(cameras, rig);
+    ASSERT_TRUE(composed) << composed.message();
+    EXPECT_EQ(composed.value()[0].pose().center, (placamera::Vector3{4.0, 5.0, 6.0}));
+    EXPECT_EQ(composed.value()[1].pose().center, (placamera::Vector3{6.0, 5.0, 6.0}));
+    EXPECT_EQ(composed.value()[1].imageId(), cameras[1].imageId());
+    EXPECT_EQ(cameras[1].pose().center[0], 1.0);
+
+    auto overflowing = rig;
+    overflowing.captures[0].rigCenterInWorld[0] = std::numeric_limits<double>::max();
+    overflowing.sensors[1].cameraCenterInRig[0] = std::numeric_limits<double>::max();
+    EXPECT_FALSE(plabundle::composeRigCameras(cameras, overflowing));
+
+    rig.cameraBindings[1].cameraIndex = 0;
+    EXPECT_FALSE(plabundle::validateRigTopology(rig, cameras.size()));
+}
+
+TEST(PlaBundleNativeProblemTest, DifferentiatesNativeCalibrationParameters)
+{
+    const plabundle::internal::CameraState camera(makeCamera("camera", "image", 0.0));
+    const std::array<double, 3> point{1.0, 0.5, 5.0};
+    plabundle::internal::ProjectionLinearization fixed;
+    plabundle::internal::ProjectionLinearization active;
+    ASSERT_TRUE(camera.linearize(point, 60.0, false, &fixed));
+    ASSERT_TRUE(camera.linearize(point, 60.0, true, &active));
+
+    EXPECT_EQ(fixed.projection.pixel, active.projection.pixel);
+    EXPECT_EQ(fixed.cameraPointJacobian, active.cameraPointJacobian);
+    EXPECT_NEAR(active.cameraPointJacobian[0], 20.0, 1e-7);
+    EXPECT_NEAR(active.parameterJacobian[0], 0.2, 1e-7);
+    EXPECT_NEAR(active.parameterJacobian[4], 1.0, 1e-7); // d(sample)/d(k1)
+    EXPECT_NEAR(active.parameterJacobian[plabundle::internal::kCameraParameterCount + 4], 0.5, 1e-7);
+    EXPECT_EQ(fixed.parameterJacobian[4], 0.0);
 }

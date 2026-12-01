@@ -1,6 +1,5 @@
 #pragma once
 
-#include <placamera/bundle_linearization.h>
 #include <placamera/frame_numeric_state.h>
 
 #include <array>

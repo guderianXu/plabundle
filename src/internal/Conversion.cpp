@@ -84,7 +84,7 @@ namespace plabundle::internal
         {
             target.cameraCalibrationGroupIds.assign(problem.cameras.size(), 0);
             std::vector<std::pair<int, int>> sensor_keys;
-            for (const placamera::RigCameraBinding& binding : problem.rig.cameraBindings)
+            for (const RigCameraBinding& binding : problem.rig.cameraBindings)
             {
                 const std::pair<int, int> key{binding.rigId, binding.sensorId};
                 auto found = std::find(sensor_keys.begin(), sensor_keys.end(), key);
@@ -119,17 +119,17 @@ namespace plabundle::internal
         target.fixedCameraIndices = problem.fixedCameraIndices;
         if (!problem.rig.empty())
         {
-            for (const placamera::RigCameraBinding& binding : problem.rig.cameraBindings)
+            for (const RigCameraBinding& binding : problem.rig.cameraBindings)
             {
                 const auto capture =
                     std::find_if(problem.rig.captures.begin(),
                                  problem.rig.captures.end(),
-                                 [&](const placamera::RigCapture& value)
+                                 [&](const RigCapture& value)
                                  { return value.rigId == binding.rigId && value.captureId == binding.captureId; });
                 const auto sensor =
                     std::find_if(problem.rig.sensors.begin(),
                                  problem.rig.sensors.end(),
-                                 [&](const placamera::RigSensor& value)
+                                 [&](const RigSensor& value)
                                  { return value.rigId == binding.rigId && value.sensorId == binding.sensorId; });
                 if (capture->fixedPose && sensor->fixedExtrinsic &&
                     std::find(target.fixedCameraIndices.begin(),
